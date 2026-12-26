@@ -183,6 +183,11 @@ dd {
     margin-top: 3rem;
 }
 
+.docs h3 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.125rem;
+}
+
 .site-footer {
     padding: 2rem var(--gutter);
     border-top: 1px solid var(--line);

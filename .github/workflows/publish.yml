@@ -1,7 +1,8 @@
-# Releases packages/jakyll from main. The version comes from the commit messages
-# since the last tag (scripts/commits.mjs has the rule). When it is new, this
-# commits and tags it, then publishes it to npm. Commits that change nothing for
-# users release nothing.
+# Releases packages/jakyll from main, then deploys the website.
+#
+# commit-and-tag-version (.versionrc.json) reads the commits since the last tag
+# that touch the package. If users would notice any of them, it commits the new
+# version with its changelog entry and tags it, and that tag goes to npm.
 #
 # There is no npm token: npm trusts this repository and this filename (the
 # package's Trusted Publisher setting), so renaming this file breaks publishing.
@@ -11,6 +12,11 @@ on:
     push:
         branches: ['main']
     workflow_dispatch:
+        inputs:
+            version:
+                description: 'Release this version, such as 1.0.0, instead of the next one'
+                required: false
+                type: string
 
 permissions: {}
 
@@ -19,11 +25,14 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    check:
+    version:
         if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         permissions:
-            contents: read
+            contents: write
+        outputs:
+            tag: ${{ steps.release.outputs.tag }}
+            commit: ${{ steps.release.outputs.commit }}
         steps:
             - uses: actions/checkout@v7
               with:
@@ -31,6 +40,7 @@ jobs:
             - uses: actions/setup-node@v7
               with:
                   node-version: '24'
+            - run: npm ci
 
             # Only what was just pushed: a bad message stops its own release, and
             # the next good push is not blocked by history that cannot change.
@@ -39,44 +49,23 @@ jobs:
                   BEFORE: ${{ github.event.before }}
               run: |
                   if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-                      node scripts/commits.mjs range "$BEFORE..HEAD"
+                      npx commitlint --from "$BEFORE" --to HEAD
                   fi
 
-            - run: npm ci
             - run: npm test
 
-    # Can write to the repository, so it installs no packages.
-    version:
-        needs: check
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-        outputs:
-            tag: ${{ steps.version.outputs.tag }}
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
-            - uses: actions/setup-node@v7
-              with:
-                  node-version: '24'
-
             # A push made with this token does not start the workflows again.
-            - name: Set, commit and tag the version
-              id: version
+            - name: Commit and tag the new version, if there is one
+              id: release
+              env:
+                  VERSION: ${{ inputs.version }}
               run: |
-                  VERSION="$(node scripts/version.mjs)"
-                  TAG="v$VERSION"
-                  echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-                  if git rev-parse --quiet --verify "refs/tags/$TAG" >/dev/null; then
-                      echo "$TAG already exists, so there is nothing new to release."
-                      exit 0
-                  fi
                   git config user.name 'github-actions[bot]'
                   git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-                  git diff --quiet || git commit --quiet --all --message "chore(release): $VERSION"
-                  git tag "$TAG"
-                  git push --atomic origin HEAD:main "refs/tags/$TAG"
+                  npx commit-and-tag-version ${VERSION:+--release-as "$VERSION"}
+                  git push --atomic --follow-tags origin HEAD:main
+                  echo "tag=$(git describe --tags --abbrev=0 --match 'v*')" >> "$GITHUB_OUTPUT"
+                  echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
     publish:
         needs: version
@@ -107,3 +96,14 @@ jobs:
                   fi
                   npm ci
                   npm publish -w jakyll
+
+    # Last, so the changelog page includes the version this push released.
+    website:
+        needs: [version, publish]
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        uses: ./.github/workflows/pages.yml
+        with:
+            ref: ${{ needs.version.outputs.commit }}

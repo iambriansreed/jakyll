@@ -19,16 +19,17 @@ jobs:
               with:
                   node-version: '24'
 
+            - run: npm ci
+
             # The title too: a squash merge uses it as the commit message.
             - name: Check the title and the commit messages
               env:
                   TITLE: ${{ github.event.pull_request.title }}
-                  RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+                  BASE: ${{ github.event.pull_request.base.sha }}
+                  HEAD: ${{ github.event.pull_request.head.sha }}
               run: |
-                  printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
-                  node scripts/commits.mjs file "$RUNNER_TEMP/title"
-                  node scripts/commits.mjs range "$RANGE"
+                  printf '%s\n' "$TITLE" | npx commitlint
+                  npx commitlint --from "$BASE" --to "$HEAD"
 
-            - run: npm ci
             - run: npm test
             - run: npm run build -w website

@@ -20,19 +20,21 @@ npm run build    # build the package and the website
 
 Commits on `main` follow [Conventional Commits](https://www.conventionalcommits.org), and the messages decide the next version:
 
-| Message | Version |
-| --- | --- |
-| `fix: ...`, `perf: ...`, `revert: ...` | patch, 0.7.0 to 0.7.1 |
-| `feat: ...` | minor, 0.7.0 to 0.8.0 |
-| `feat!: ...`, or a `BREAKING CHANGE: ...` line in the body | major, or minor before 1.0.0 |
-| `build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test` | no release |
+| Message | Before 1.0.0 | From 1.0.0 |
+| --- | --- | --- |
+| `fix: ...`, `perf: ...`, `revert: ...` | patch | patch |
+| `feat: ...` | patch | minor |
+| `feat!: ...`, or a `BREAKING CHANGE: ...` line in the body | minor | major |
+| `build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test` | no release | no release |
 
-`npm install` turns on a git hook that refuses any other message. Pull requests and `main` are checked too.
+[commitlint](https://commitlint.js.org) refuses any other message, in a git hook that `npm install` turns on, in pull requests and on `main`.
 
 ## Release
 
-Push to `main`. That deploys the website, and if commits since the last tag change `packages/jakyll` in a way that needs a version, it also commits the version, tags it and publishes it to npm. Run `git pull` afterwards to get the version commit.
+Push to `main`. If commits since the last tag change `packages/jakyll` in a way users would notice, the workflow runs [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version), which commits the version with an entry in [CHANGELOG.md](CHANGELOG.md) and tags it, and publishes that to npm. Then it deploys the website. Run `git pull` afterwards to get the version commit.
 
-To choose a higher version yourself, such as 1.0.0, set it with `npm version 1.0.0 -w jakyll --no-git-tag-version` and commit that.
+The changelog lists the first line of each commit message, so write it for the people who use jakyll. You can edit the file later, and the [website page](https://jakyll.iambrian.com/changelog.html) shows the same text.
+
+To choose the version yourself, such as 1.0.0, run the **Publish to npm** workflow from the Actions tab and fill in the version.
 
 Publishing uses npm Trusted Publishing, so there is no npm token. The package's trusted publisher on npmjs.com must name this repository and `publish.yml`, and must allow `npm publish`.

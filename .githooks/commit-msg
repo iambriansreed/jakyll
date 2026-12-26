@@ -1,6 +1,6 @@
 #!/bin/sh
-# Refuses a commit message that does not follow the rule in scripts/commits.mjs.
-# `npm install` turns this on. Without node on the PATH (some editors), the
-# workflows still check the message.
-command -v node >/dev/null || exit 0
-exec node scripts/commits.mjs file "$1"
+# Refuses a commit message that is not a Conventional Commit. `npm install` turns
+# this on. Without node on the PATH (some editors), the workflows still check it.
+commitlint=node_modules/.bin/commitlint
+command -v node >/dev/null && [ -x "$commitlint" ] || exit 0
+exec "$commitlint" --edit "$1"

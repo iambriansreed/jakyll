@@ -1,0 +1,11 @@
+{
+    "path": "packages/jakyll",
+    "packageFiles": ["packages/jakyll/package.json"],
+    "bumpFiles": ["packages/jakyll/package.json"],
+    "noBumpWhenEmptyChanges": true,
+    "commitAll": true,
+    "scripts": {
+        "postbump": "npm install --package-lock-only --ignore-scripts && git add package-lock.json"
+    },
+    "header": "# Changelog\n\nChanges to the [jakyll](https://www.npmjs.com/package/jakyll) package. New entries are written from the commit messages when a version is released.\n"
+}

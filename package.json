@@ -15,6 +15,11 @@
         "build": "npm run build -w jakyll && npm run build -w website",
         "dev": "npm run build -w jakyll && npm run dev -w website",
         "prepare": "git config core.hooksPath .githooks || true",
-        "test": "node --test \"scripts/*.test.mjs\" && npm test -w jakyll"
+        "test": "npm test -w jakyll"
+    },
+    "devDependencies": {
+        "@commitlint/cli": "^21.3.0",
+        "@commitlint/config-conventional": "^21.3.0",
+        "commit-and-tag-version": "^13.6.2"
     }
 }

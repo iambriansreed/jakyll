@@ -15,6 +15,8 @@ npx jakyll init
 
 Full docs: [jakyll.iambrian.com](https://jakyll.iambrian.com/docs.html)
 
+What changed in each version: [changelog](https://jakyll.iambrian.com/changelog.html)
+
 ### Upgrading from 0.5
 
 Installing the package no longer edits your project: run `npx jakyll init` for that. Scripts written as `jakyll -build` still work.
