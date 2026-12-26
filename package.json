@@ -1,42 +1,19 @@
 {
-    "name": "jakyll",
-    "version": "0.5.7",
-    "description": "Node.js Jekyll alternative",
-    "type": "commonjs",
-    "bin": {
-        "jakyll": "dist/index.js"
-    },
-    "engines": {
-        "npm": ">=8",
-        "node": ">=18"
-    },
-    "scripts": {
-        "build": "rm -rf dist && tsc && cp -r src/assets dist/assets",
-        "prepublish": "npm run build",
-        "postinstall": "node dist/postinstall.js && mkdir -p $INIT_CWD/.github/workflows && cp dist/assets/action.yml $INIT_CWD/.github/workflows/jakyll-deploy.yml"
-    },
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/iambriansreed/jakyll.git"
-    },
-    "author": "",
+    "name": "jakyll-monorepo",
+    "private": true,
+    "description": "The jakyll npm package and its website",
     "license": "ISC",
-    "bugs": {
-        "url": "https://github.com/iambriansreed/jakyll/issues"
+    "engines": {
+        "npm": ">=10",
+        "node": ">=22"
     },
-    "homepage": "https://github.com/iambriansreed/jakyll#readme",
-    "devDependencies": {
-        "@types/chalk": "^2.2.0",
-        "@types/node": "^20.11.19",
-        "typescript": "^5.3.3"
-    },
-    "dependencies": {
-        "chalk": "^4.1.2",
-        "chokidar": "^3.6.0",
-        "commander": "^12.0.0",
-        "gh-pages": "^6.0.0",
-        "http-server": "^14.1.1",
-        "liquidjs": "^10.10.1",
-        "marked": "^10.0.0"
+    "workspaces": [
+        "packages/*",
+        "website"
+    ],
+    "scripts": {
+        "build": "npm run build -w jakyll && npm run build -w website",
+        "dev": "npm run build -w jakyll && npm run dev -w website",
+        "test": "npm test -w jakyll"
     }
 }

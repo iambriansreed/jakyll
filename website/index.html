@@ -1,0 +1,45 @@
+---
+title: Jakyll: your Jekyll site, without Ruby
+description: Jakyll builds Jekyll-style sites with Node. Keep your layouts, includes and Markdown posts, and install it with npm.
+canonical: /
+body_class: home
+---
+<section class="hero">
+    <h1>Your Jekyll site, without Ruby.</h1>
+    <p>Jakyll builds the layouts, includes and Markdown posts you already have, using Node.</p>
+    <pre><code>npm install jakyll
+npx jakyll init
+npm run dev</code></pre>
+</section>
+
+<section>
+    <h2>Files in, pages out</h2>
+    <p>Every HTML and Markdown file becomes a page. Everything else is copied as it is.</p>
+    <table>
+        <thead>
+            <tr><th scope="col">You write</th><th scope="col">Jakyll builds</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>index.html</code></td><td><code>build/index.html</code></td></tr>
+            <tr><td><code>about.md</code></td><td><code>build/about.html</code></td></tr>
+            <tr><td><code>_posts/2024-02-01-hello.md</code></td><td><code>build/posts/2024-02-01-hello.html</code></td></tr>
+            <tr><td><code>css/site.css</code></td><td><code>build/css/site.css</code></td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h2>Four commands</h2>
+    <dl>
+        <div><dt><code>jakyll dev</code></dt><dd>Serve the site and reload the page when a file changes.</dd></div>
+        <div><dt><code>jakyll build</code></dt><dd>Write the finished site to <code>build</code>.</dd></div>
+        <div><dt><code>jakyll start</code></dt><dd>Build the site, then serve the result locally.</dd></div>
+        <div><dt><code>jakyll deploy</code></dt><dd>Build the site and push it to your <code>gh-pages</code> branch.</dd></div>
+    </dl>
+</section>
+
+<section>
+    <h2>Made for a meetup</h2>
+    <p>Jakyll was written to move the website of NorfolkJS, a JavaScript meetup, off Jekyll and its Ruby setup, so that JavaScript developers could easily work on it. See it at <a href="https://norfolkjs.com">norfolkjs.com</a>.</p>
+    <p><a class="button" href="/docs.html">Read the docs</a></p>
+</section>

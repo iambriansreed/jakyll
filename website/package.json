@@ -1,0 +1,11 @@
+{
+    "name": "website",
+    "private": true,
+    "scripts": {
+        "build": "jakyll build",
+        "dev": "jakyll dev"
+    },
+    "dependencies": {
+        "jakyll": "*"
+    }
+}

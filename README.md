@@ -1,62 +1,28 @@
-<img src="logo.png" style="margin: 0 0 20px" />
+<img src="website/logo.png" alt="Jakyll" width="400" />
 
-Jakyll is a drop in Jekyll alternative built with TypeScript & Node.
+Jakyll is a drop in Jekyll alternative built with TypeScript & Node. See it in action at [norfolkjs.com](https://norfolkjs.com).
 
-## Install
+-   [`packages/jakyll`](packages/jakyll): the [npm package](https://www.npmjs.com/package/jakyll) and how to use it
+-   [`website`](website): [jakyll.iambrian.com](https://jakyll.iambrian.com), built with the package in this repo
 
-`npm install jakyll`
+## Develop
 
--   installs `jakyll`
--   adds `package.json` scripts
--   adds the github action
+You need Node 22 or newer.
 
-## Scripts
-
-These scripts are automatically added to your `package.json` file during the install.
-
-```json
-{
-    ...
-    "scripts": {
-        "dev": "jakyll -dev",
-        "build": "jakyll -build",
-        "start": "jakyll -start",
-        "deploy": "jakyll -deploy"
-    },
-    ...
-}
+```
+npm install
+npm test         # build the package and run its tests
+npm run dev      # build the package, then serve the website at localhost:4000
+npm run build    # build the package and the website
 ```
 
-### Run in development mode
+## Release
 
-`jakyll -dev`
+Pushing to `main` deploys the website. Pushing a version tag stages the package on npm, and it goes public once you approve it.
 
-Development mode serves the site, hot reloading when files change.
+1. Set the version: `npm version 0.6.1 -w jakyll --no-git-tag-version`
+2. Commit and push to `main`.
+3. Tag that commit and push the tag: `git tag v0.6.1 && git push origin v0.6.1`
+4. When the workflow finishes, find the staged version with `npm stage list jakyll`, then publish it with `npm stage approve <stage-id>`. This asks for 2FA.
 
-### Run in production mode
-
-`jakyll -start`
-
-Creates a purely static copy of the site to the `build` directory and runs it locally.
-
-### Build
-
-`jakyll -build`
-
-Creates a purely static copy of the site to the `build` directory.
-
-### Deploy
-
-`jakyll -deploy`
-
-Runs the build command and copies it to the `gh-pages` branch and pushes the branch to github.
-
-## About
-
-Jakyll was created to transform a local JavaScript developers Meetup Group website from using Jekyll, which has numerous Ruby installation requirements, to a platform that JavaScript developers can easily update and contribute to.
-
-See it in action here: [https://norfolkjs.org](https://norfolkjs.org)
-
----
-
-Made with&nbsp;&nbsp;❤️&nbsp;&nbsp;by [iambriansreed](https://iambrian.com).
+Publishing uses npm Trusted Publishing, so there is no npm token. The package's trusted publisher on npmjs.com must name this repository and `publish.yml`, and needs neither `npm publish` nor `npm dist-tag` allowed.

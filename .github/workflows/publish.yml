@@ -1,0 +1,45 @@
+# Stages packages/jakyll on npm when a version tag is pushed. The version is not
+# public until a maintainer approves it with 2FA (see Release in README.md).
+#
+# There is no npm token: npm trusts this repository and this filename (the
+# package's Trusted Publisher setting), so renaming this file breaks publishing.
+name: Publish to npm
+
+on:
+    push:
+        tags: ['v*']
+
+permissions:
+    contents: read
+    id-token: write
+
+concurrency:
+    group: publish-to-npm
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            # Node 24 ships an npm new enough for Trusted Publishing and `npm stage`.
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '24'
+                  registry-url: 'https://registry.npmjs.org'
+
+            - name: Check the tag matches the package version
+              run: |
+                  VERSION="v$(node -p "require('./packages/jakyll/package.json').version")"
+                  if [ "$GITHUB_REF_NAME" != "$VERSION" ]; then
+                      echo "::error::Tag $GITHUB_REF_NAME does not match package version $VERSION"
+                      exit 1
+                  fi
+
+            - run: npm ci
+            - run: npm test
+
+            # `npm stage` does not support workspaces, so run it in the package.
+            - run: npm stage publish
+              working-directory: packages/jakyll

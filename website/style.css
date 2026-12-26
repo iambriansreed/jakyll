@@ -1,0 +1,218 @@
+:root {
+    --yellow: #f7df1e;
+    --ink: #1b1a12;
+    --paper: #fffef5;
+    --muted: #5c5a48;
+    --line: #dedbc2;
+    --gutter: clamp(1.25rem, 5vw, 4rem);
+    --rounded: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1.0625rem/1.6 system-ui, sans-serif;
+}
+
+a {
+    color: inherit;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+
+h1,
+h2 {
+    font-family: var(--rounded);
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(2.25rem, 7vw, 4.5rem);
+    letter-spacing: -0.02em;
+}
+
+h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.75rem;
+}
+
+p,
+li,
+dl,
+table {
+    max-width: 42rem;
+}
+
+code,
+pre {
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+}
+
+:not(pre) > code {
+    overflow-wrap: anywhere;
+}
+
+pre {
+    max-width: 42rem;
+    margin: 1.25rem 0;
+    padding: 1.125rem 1.25rem;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding: 1.5rem var(--gutter);
+    background: var(--yellow);
+}
+
+.home-link img {
+    display: block;
+    width: 11rem;
+    height: auto;
+    /* the logo file is yellow, so turn it black on the yellow header */
+    filter: brightness(0);
+}
+
+.site-header nav {
+    display: flex;
+    gap: 1.5rem;
+    font-weight: 600;
+}
+
+main > section,
+.docs main {
+    padding: 3rem var(--gutter);
+}
+
+main > section + section {
+    border-top: 1px solid var(--line);
+}
+
+main > section.hero {
+    padding-block: clamp(2rem, 7vw, 5rem);
+    background: var(--yellow);
+}
+
+.hero h1 {
+    max-width: 14ch;
+}
+
+.hero p {
+    max-width: 34rem;
+    font-size: 1.25rem;
+}
+
+.hero pre {
+    max-width: 26rem;
+}
+
+.hero + section {
+    border-top: 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+dl {
+    margin: 0;
+}
+
+dl > div {
+    display: grid;
+    grid-template-columns: 10rem 1fr;
+    gap: 0.25rem 1rem;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+dt {
+    font-weight: 600;
+}
+
+dd {
+    margin: 0;
+}
+
+.button {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.docs h1 {
+    font-size: 3rem;
+}
+
+.docs h2 {
+    margin-top: 3rem;
+}
+
+.site-footer {
+    padding: 2rem var(--gutter);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+}
+
+.site-footer p {
+    margin: 0;
+}
+
+/* the fox is the right-hand 533px of the 1378px logo */
+@media (width >= 960px) {
+    .hero {
+        position: relative;
+    }
+
+    .hero::after {
+        content: '';
+        position: absolute;
+        right: var(--gutter);
+        bottom: 0;
+        width: min(36vw, 30rem);
+        aspect-ratio: 533 / 337;
+        background: url('/logo.png') right bottom / 258.5% auto no-repeat;
+        filter: brightness(0);
+    }
+}
+
+@media (width <= 600px) {
+    dl > div {
+        grid-template-columns: 1fr;
+    }
+}

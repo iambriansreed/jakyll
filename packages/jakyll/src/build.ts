@@ -7,13 +7,13 @@ import { validateExistingSite } from './utils/common';
 import { Site, parseFiles } from './utils/parseFiles';
 import { execSync } from 'node:child_process';
 
-validateExistingSite();
-
 const buildPath = path.join(process.cwd(), 'build');
 
 const filePathToDirs = (filePath: string) => filePath.substring(0, filePath.lastIndexOf('/'));
 
 export default async () => {
+    validateExistingSite();
+
     console.log(chalk.yellowBright('Building...'));
 
     // remove the build folder and create a new one and copy the files into it

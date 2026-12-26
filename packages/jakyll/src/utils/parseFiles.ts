@@ -193,12 +193,12 @@ export function parseFiles(dir = process.cwd()): Site {
     const rootDirEntries =
         fs
             .readdirSync(dir, { withFileTypes: true })
-            //
-            .filter((dirEntry) => !ignoreFile(dirEntry.name)) || [];
+            // `build` is the output of the last build, not part of the site
+            .filter(({ name }) => name !== 'build' && !ignoreFile(name)) || [];
 
     const allFiles: string[] = rootDirEntries
         .map((dirEntry) => {
-            const dirEntryPath = path.join(dirEntry.path, dirEntry.name);
+            const dirEntryPath = path.join(dir, dirEntry.name);
 
             if (dirEntry.isDirectory()) {
                 return fs

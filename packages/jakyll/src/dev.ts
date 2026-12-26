@@ -20,8 +20,6 @@ export const logContent = (contents: Site['pages']) => {
     });
 };
 
-validateExistingSite();
-
 type DevResponse = {
     chunk: string | Buffer;
     statusCode: number;
@@ -29,6 +27,8 @@ type DevResponse = {
 };
 
 export default async () => {
+    validateExistingSite();
+
     console.log(chalk.greenBright('Dev mode starting...'));
 
     /**
