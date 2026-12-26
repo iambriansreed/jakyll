@@ -8,7 +8,7 @@ body_class: docs
 
 <h2 id="install">Install</h2>
 
-You need Node 22 or newer. In a folder with a `package.json`:
+You need Node 22.12 or newer. In a folder with a `package.json`:
 
 ```
 npm install jakyll
@@ -83,6 +83,8 @@ module.exports = (page, pages) => ({ total: pages.length });
 <h2 id="deploy">Deploy to GitHub Pages</h2>
 
 Run the **Build & Deploy** workflow from your repository's Actions tab, or run `npm run deploy` on your computer. Both publish to the `gh-pages` branch. Then choose that branch in the repository's Pages settings.
+
+Each build also writes `build.txt`, which holds the time of the build. Open `/build.txt` on your site to see which build is live.
 
 For a custom domain, add a repository variable named `CNAME` that holds the domain. Only the workflow reads it.
 

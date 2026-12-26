@@ -1,11 +1,8 @@
 {
     "compilerOptions": {
-        "moduleResolution": "node",
-        "module": "CommonJS",
-        "esModuleInterop": true,
-        "allowSyntheticDefaultImports": true,
-        "target": "es2022",
-        "noImplicitAny": true,
+        "module": "nodenext",
+        "target": "es2023",
+        "types": ["node"],
         "sourceMap": true,
         "outDir": "dist",
         "rootDir": "src",

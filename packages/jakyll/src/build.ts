@@ -1,47 +1,33 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import buildHtml from './utils/buildHtml';
-import { dirExists } from './utils/file';
 import chalk from 'chalk';
-import { validateExistingSite } from './utils/common';
-import { Site, parseFiles } from './utils/parseFiles';
-import { execSync } from 'node:child_process';
-
-const buildPath = path.join(process.cwd(), 'build');
-
-const filePathToDirs = (filePath: string) => filePath.substring(0, filePath.lastIndexOf('/'));
+import { buildPath, rootDir, validateExistingSite } from './utils/common';
+import { parseFiles } from './utils/parseFiles';
 
 export default async () => {
     validateExistingSite();
 
     console.log(chalk.yellowBright('Building...'));
 
-    // remove the build folder and create a new one and copy the files into it
-    execSync('rm -rf build && mkdir build');
+    rmSync(buildPath, { recursive: true, force: true });
+    mkdirSync(buildPath);
 
-    const site: Site = parseFiles();
+    const site = parseFiles();
 
-    site.static.forEach((filePath) => {
-        const dest = filePath.replace(process.cwd(), buildPath);
-        execSync(`mkdir -p ${filePathToDirs(dest)}`);
-        execSync(`cp -r ${filePath} ${dest}`);
-    });
-
-    for (const content of site.pages.list) {
-        const pageContent = await buildHtml(content, site.pages);
-
-        const pagePath = path.join(buildPath, content.url);
-
-        const pageDirPath = filePathToDirs(pagePath);
-
-        // create the directory if it doesn't exist
-        if (!dirExists(pageDirPath)) mkdirSync(pageDirPath, { recursive: true });
-
-        // write the page to the correct build folder
-        writeFileSync(pagePath, pageContent);
+    for (const filePath of site.static) {
+        cpSync(filePath, path.join(buildPath, path.relative(rootDir, filePath)), {
+            verbatimSymlinks: true,
+        });
     }
 
-    // logRoutePages(routePages);
+    for (const page of site.pages.list) {
+        const pagePath = path.join(buildPath, page.url);
 
-    writeFileSync(path.join(buildPath, 'build-' + new Date().toISOString()), 'build complete!');
+        mkdirSync(path.dirname(pagePath), { recursive: true });
+        writeFileSync(pagePath, await buildHtml(page, site.pages));
+    }
+
+    // open /build.txt on a deployed site to see when it was built
+    writeFileSync(path.join(buildPath, 'build.txt'), new Date().toISOString() + '\n');
 };

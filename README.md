@@ -7,7 +7,7 @@ Jakyll is a drop in Jekyll alternative built with TypeScript & Node. See it in a
 
 ## Develop
 
-You need Node 22 or newer.
+You need Node 22.12 or newer.
 
 ```
 npm install

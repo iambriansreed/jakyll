@@ -18,12 +18,12 @@ export function dirExists(path: string) {
  * read a file that exists or return a string or null if it doesn't exist
  */
 export default function fileRead(path: string): string | null {
-    return (fileExists(path) && readFileSync(path, { encoding: 'utf-8' })) || null;
+    return fileExists(path) ? readFileSync(path, { encoding: 'utf-8' }) : null;
 }
 
 /**
  * read a file that exists or return a buffer or null if it doesn't exist
  */
 export function fileReadBuffer(path: string): Buffer | null {
-    return (fileExists(path) && readFileSync(path)) || null;
+    return fileExists(path) ? readFileSync(path) : null;
 }

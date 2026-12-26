@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import marked from 'marked';
+import { marked } from 'marked';
 import logError from './logError';
 import fileRead, { fileExists } from './file';
 import { rootDir } from './common';
@@ -14,19 +14,19 @@ export type Page = {
     meta: Record<string, any>;
 };
 
-export function getMetaFromBody(body: string) {
-    return body.match(RegExp('---.*?---', 's'))?.[0];
-}
+/**
+ * the settings block, which only counts at the very start of a file: further
+ * down, `---` is a horizontal rule or part of a code sample
+ */
+const META_BLOCK = /^\s*---[ \t]*\r?\n(?:(.*?)\r?\n)?---[ \t]*(?:\r?\n|$)/s;
 
 class Pages {
     private pages: Page[] = [];
 
+    /** find a page the way GitHub Pages does: `/about` is about.html, `/blog/` is blog/index.html */
     withUrl = (urlPath: string) => {
-        return this.pages.find(({ url }) => {
-            if (url === urlPath) return true;
-            if (urlPath === '/' && url === '/index.html') return true;
-            return false;
-        });
+        const urls = [urlPath, `${urlPath}.html`, path.posix.join(urlPath, 'index.html')];
+        return this.pages.find(({ url }) => urls.includes(url));
     };
 
     add = (page: Page) => {
@@ -49,12 +49,16 @@ class Pages {
     }
 
     sort = () => {
-        this.pages.sort((a, b) => ((a.meta.date || '') > (b.meta.date || '') ? -1 : 1));
+        // newest first, and pages with the same date stay in file order
+        this.pages.sort((a, b) => {
+            const [dateA, dateB] = [a.meta.date || '', b.meta.date || ''];
+            if (dateA === dateB) return 0;
+            return dateA > dateB ? -1 : 1;
+        });
     };
 }
 
 export type Site = {
-    layouts: string[];
     static: string[];
     pages: Pages;
 };
@@ -81,15 +85,15 @@ export function parseMetaContent(
     };
 
     // get the meta data from the file
-    const metaMatch = getMetaFromBody(content);
+    const metaMatch = content.match(META_BLOCK);
     // if the file has meta data, parse it
     if (metaMatch) {
         // remove meta from content
-        next.content = next.content.replace(metaMatch, '').trim();
+        next.content = content.slice(metaMatch[0].length).trim();
 
         // set the parsed the meta data
-        for (const line of metaMatch.split('\n')) {
-            if (line === '---') continue;
+        for (const line of (metaMatch[1] ?? '').split('\n')) {
+            if (!line.trim()) continue;
             if (!line.includes(':')) {
                 logError(`Invalid meta on content page '${relativePath}'.`);
             }
@@ -143,7 +147,7 @@ export function pageFromPath(pagePath: string): Page {
     }
 
     // get the raw content
-    newPage.content = fileRead(pagePath) || 'none';
+    newPage.content = fileRead(pagePath) ?? '';
 
     const [meta, content] = parseMetaContent(newPage.content, relativePath);
     newPage.content = content;
@@ -151,8 +155,10 @@ export function pageFromPath(pagePath: string): Page {
 
     // if the file is a markdown file, parse it to html and set the url to the html file
     if (relativePath.endsWith('.md')) {
-        newPage.content = marked.parse(newPage.content.replace(/<br>/g, '<br>\n'));
-        newPage.url = newPage.url.replace(/.md$/, '.html');
+        newPage.content = marked.parse(newPage.content.replace(/<br>/g, '<br>\n'), {
+            async: false,
+        });
+        newPage.url = newPage.url.replace(/\.md$/, '.html');
     }
 
     if (!newPage.meta.date) {
@@ -182,12 +188,9 @@ const ignoreFile = (filePath: string) =>
 
 export function parseFiles(dir = process.cwd()): Site {
     const site: Site = {
-        layouts: [],
         static: [],
         pages: new Pages(),
     };
-
-    site.layouts.push(...fs.readdirSync(dir + '/_layouts', { recursive: true, encoding: 'utf-8' }));
 
     // handle root level directory entries
     const rootDirEntries =
@@ -202,9 +205,10 @@ export function parseFiles(dir = process.cwd()): Site {
 
             if (dirEntry.isDirectory()) {
                 return fs
-                    .readdirSync(dirEntryPath, { recursive: true, encoding: 'utf-8' })
-                    .filter((f) => !ignoreFile(f))
-                    .map((filePath) => path.join(dirEntryPath, filePath));
+                    .readdirSync(dirEntryPath, { recursive: true, withFileTypes: true })
+                    .filter((entry) => !entry.isDirectory())
+                    .map((entry) => path.join(entry.parentPath, entry.name))
+                    .filter((filePath) => !ignoreFile(path.relative(dirEntryPath, filePath)));
             }
             return dirEntryPath;
         })
@@ -214,11 +218,7 @@ export function parseFiles(dir = process.cwd()): Site {
     for (const filePath of allFiles) {
         // if the file is a content file, add it to the site.pages
         if (isContent(filePath)) {
-            const page = pageFromPath(filePath);
-
-            if (!page) continue;
-
-            site.pages.add(page);
+            site.pages.add(pageFromPath(filePath));
             continue;
         }
 

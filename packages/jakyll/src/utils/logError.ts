@@ -1,9 +1,10 @@
 import chalk from 'chalk';
 
 /**
- * Log the error message and throw an Error
+ * Log the error message, then stop: throw in dev mode, where the server shows
+ * the error in the browser, and exit everywhere else
  */
-export default function logError(errorMessage: string): void {
+export default function logError(errorMessage: string): never {
     console.error(
         chalk.red(`      
 Build Error:
@@ -12,5 +13,5 @@ Build Error:
     );
 
     if (process.env.mode === 'dev') throw new Error(errorMessage);
-    else process.exit(1);
+    process.exit(1);
 }

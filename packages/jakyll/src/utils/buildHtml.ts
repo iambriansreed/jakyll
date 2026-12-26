@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import logError from './logError';
 import fileRead from './file';
 import { Page, Site, parseMetaContent } from './parseFiles';
@@ -14,14 +15,13 @@ async function applyLayout(page: Page, site: Record<string, Page[]>) {
 
     const layout = page.meta.layout || 'layout';
     const layoutPath = path.join(rootDir, '_layouts', layout + '.html');
-    let layoutChunk = fileRead(layoutPath);
+    const layoutChunk = fileRead(layoutPath);
 
-    if (!layoutChunk) {
+    if (layoutChunk === null) {
         logError(
             `Invalid layout on content page: '${page.relativePath}'. ` +
                 `layout file '${layoutPath}' does not exist.`
         );
-        return '';
     }
 
     const [layoutMeta, layoutContent] = parseMetaContent(layoutChunk, layoutPath);
@@ -48,19 +48,20 @@ async function applyLayout(page: Page, site: Record<string, Page[]>) {
  * apply the layout to the content
  */
 export default async function buildHtml(page: Page, pages: Site['pages']): Promise<string> {
-    let nextPage = { ...page };
+    const nextPage = { ...page };
 
     // if the page has an scopeGenerator, run it and add the result to the layout data
     if (page.scopeGenerator) {
-        const { default: scopeGenerator } = await import(page.scopeGenerator!);
+        const { default: exported } = await import(pathToFileURL(page.scopeGenerator).href);
+        // a CommonJS file compiled from `export default` has its function one level down
+        const scopeGenerator = exported?.default ?? exported;
 
         // ok, fine, but is it a function?
         if (typeof scopeGenerator !== 'function')
             logError(`Invalid scopeGenerator on page: '${page.relativePath}'`);
-        else {
-            const generatedScope = await scopeGenerator(page, pages.list);
-            nextPage.meta = { ...nextPage.meta, ...generatedScope };
-        }
+
+        const generatedScope = await scopeGenerator(page, pages.list);
+        nextPage.meta = { ...nextPage.meta, ...generatedScope };
     }
 
     const site = pages.kinds;
