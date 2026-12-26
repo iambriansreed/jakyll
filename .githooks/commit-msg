@@ -1,0 +1,6 @@
+#!/bin/sh
+# Refuses a commit message that does not follow the rule in scripts/commits.mjs.
+# `npm install` turns this on. Without node on the PATH (some editors), the
+# workflows still check the message.
+command -v node >/dev/null || exit 0
+exec node scripts/commits.mjs file "$1"

@@ -1,5 +1,7 @@
-# Stages packages/jakyll on npm when a version tag is pushed. The version is not
-# public until a maintainer approves it with 2FA (see Release in README.md).
+# Releases packages/jakyll from main. The version comes from the commit messages
+# since the last tag (scripts/commits.mjs has the rule). When it is new, this
+# commits and tags it, then publishes it to npm. Commits that change nothing for
+# users release nothing.
 #
 # There is no npm token: npm trusts this repository and this filename (the
 # package's Trusted Publisher setting), so renaming this file breaks publishing.
@@ -7,39 +9,101 @@ name: Publish to npm
 
 on:
     push:
-        tags: ['v*']
+        branches: ['main']
+    workflow_dispatch:
 
-permissions:
-    contents: read
-    id-token: write
+permissions: {}
 
 concurrency:
     group: publish-to-npm
     cancel-in-progress: false
 
 jobs:
-    publish:
+    check:
+        if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
         steps:
             - uses: actions/checkout@v7
-
-            # Node 24 ships an npm new enough for Trusted Publishing and `npm stage`.
+              with:
+                  fetch-depth: 0
             - uses: actions/setup-node@v7
               with:
                   node-version: '24'
-                  registry-url: 'https://registry.npmjs.org'
 
-            - name: Check the tag matches the package version
+            # Only what was just pushed: a bad message stops its own release, and
+            # the next good push is not blocked by history that cannot change.
+            - name: Check the commit messages
+              env:
+                  BEFORE: ${{ github.event.before }}
               run: |
-                  VERSION="v$(node -p "require('./packages/jakyll/package.json').version")"
-                  if [ "$GITHUB_REF_NAME" != "$VERSION" ]; then
-                      echo "::error::Tag $GITHUB_REF_NAME does not match package version $VERSION"
-                      exit 1
+                  if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+                      node scripts/commits.mjs range "$BEFORE..HEAD"
                   fi
 
             - run: npm ci
             - run: npm test
 
-            # `npm stage` does not support workspaces, so run it in the package.
-            - run: npm stage publish
-              working-directory: packages/jakyll
+    # Can write to the repository, so it installs no packages.
+    version:
+        needs: check
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        outputs:
+            tag: ${{ steps.version.outputs.tag }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '24'
+
+            # A push made with this token does not start the workflows again.
+            - name: Set, commit and tag the version
+              id: version
+              run: |
+                  VERSION="$(node scripts/version.mjs)"
+                  TAG="v$VERSION"
+                  echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+                  if git rev-parse --quiet --verify "refs/tags/$TAG" >/dev/null; then
+                      echo "$TAG already exists, so there is nothing new to release."
+                      exit 0
+                  fi
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git diff --quiet || git commit --quiet --all --message "chore(release): $VERSION"
+                  git tag "$TAG"
+                  git push --atomic origin HEAD:main "refs/tags/$TAG"
+
+    publish:
+        needs: version
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ needs.version.outputs.tag }}
+
+            # Node 24 ships an npm new enough for Trusted Publishing.
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '24'
+                  registry-url: 'https://registry.npmjs.org'
+
+            # Asks npm rather than the job above, so a publish that failed is
+            # tried again on the next run.
+            - name: Publish, unless npm has this version
+              env:
+                  TAG: ${{ needs.version.outputs.tag }}
+              run: |
+                  if npm view jakyll versions --json | grep -qF "\"${TAG#v}\""; then
+                      echo "jakyll ${TAG#v} is already on npm."
+                      exit 0
+                  fi
+                  npm ci
+                  npm publish -w jakyll
